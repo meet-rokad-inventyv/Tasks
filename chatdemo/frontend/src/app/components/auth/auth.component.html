@@ -1,0 +1,49 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <i class="fas fa-comments"></i>
+      <h1>ChatApp</h1>
+      <p>Connect with everyone, everywhere</p>
+    </div>
+
+    <div *ngIf="mode() === 'login'" class="auth-form">
+      <h2>Welcome back</h2>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="loginEmail" placeholder="you@example.com" (keyup.enter)="onLogin()">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" [(ngModel)]="loginPassword" placeholder="••••••••" (keyup.enter)="onLogin()">
+      </div>
+      <div class="error" *ngIf="error()">{{ error() }}</div>
+      <button class="btn-primary" [disabled]="loading()" (click)="onLogin()">
+        <i class="fas fa-spinner fa-spin" *ngIf="loading()"></i>
+        {{ loading() ? 'Signing in...' : 'Sign In' }}
+      </button>
+      <p class="toggle-link">Don't have an account? <a (click)="toggle()">Register</a></p>
+    </div>
+
+    <div *ngIf="mode() === 'register'" class="auth-form">
+      <h2>Create account</h2>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" [(ngModel)]="regUsername" placeholder="johndoe" (keyup.enter)="onRegister()">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="regEmail" placeholder="you@example.com" (keyup.enter)="onRegister()">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" [(ngModel)]="regPassword" placeholder="••••••••" (keyup.enter)="onRegister()">
+      </div>
+      <div class="error" *ngIf="error()">{{ error() }}</div>
+      <button class="btn-primary" [disabled]="loading()" (click)="onRegister()">
+        <i class="fas fa-spinner fa-spin" *ngIf="loading()"></i>
+        {{ loading() ? 'Creating...' : 'Create Account' }}
+      </button>
+      <p class="toggle-link">Already have an account? <a (click)="toggle()">Sign In</a></p>
+    </div>
+  </div>
+</div>

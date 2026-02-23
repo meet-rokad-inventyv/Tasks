@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftChat</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a40;
+    --accent: #6c63ff;
+    --accent2: #ff6b9d;
+    --green: #00d084;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --bubble-out: #6c63ff;
+    --bubble-in: #1e1e2e;
+    --radius: 18px;
+    --danger: #ff4757;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Login Screen */
+  #login-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background: radial-gradient(ellipse at 30% 20%, rgba(108,99,255,0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, rgba(255,107,157,0.1) 0%, transparent 60%),
+                var(--bg);
+    gap: 32px;
+  }
+  .login-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 2.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -2px;
+  }
+  .login-sub { color: var(--muted); font-size: 0.9rem; margin-top: -20px; }
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px;
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .login-box h2 { font-size: 1.2rem; color: var(--text); }
+  .user-grid 
+  {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .user-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .user-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .user-btn .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1rem; }
+  .ws-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    width: 100%;
+  }
+  .ws-input:focus { outline: none; border-color: var(--accent); }
+  .ws-label { font-size: 0.75rem; color: var(--muted); }
+
+  /* Main App */
+  #app { display: none; flex-direction: row; height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 320px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 20px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo-small {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 1.1rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .my-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    position: relative;
+  }
+  .online-dot {
+    width: 10px; height: 10px; background: var(--green);
+    border-radius: 50%; border: 2px solid var(--surface);
+    position: absolute; bottom: 0; right: 0;
+  }
+  .users-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .users-list::-webkit-scrollbar { width: 4px; }
+  .users-list::-webkit-scrollbar-track { background: transparent; }
+  .users-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .user-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+    border-radius: 0;
+  }
+  .user-item:hover { background: var(--surface2); }
+  .user-item.active { background: rgba(108,99,255,0.1); border-right: 2px solid var(--accent); }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 1rem; flex-shrink: 0;
+    position: relative;
+  }
+  .avatar .status-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--surface);
+    position: absolute; bottom: 0; right: 0;
+  }
+  .status-dot.online { background: var(--green); }
+  .status-dot.offline { background: var(--muted); }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-weight: 500; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-preview { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .user-meta { text-align: right; font-size: 0.72rem; color: var(--muted); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .unread-badge {
+    background: var(--accent); color: white; border-radius: 10px;
+    padding: 2px 7px; font-size: 0.7rem; font-weight: 600; min-width: 18px; text-align: center;
+  }
+
+  /* Chat area */
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 80% 10%, rgba(108,99,255,0.04) 0%, transparent 50%), var(--bg);
+  }
+  .chat-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+  }
+  .chat-header-info { flex: 1; }
+  .chat-header-name { font-weight: 600; font-size: 0.95rem; }
+  .chat-header-status { font-size: 0.75rem; color: var(--muted); }
+  .chat-header-status.typing { color: var(--green); font-style: italic; }
+
+  .messages-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .messages-container::-webkit-scrollbar { width: 4px; }
+  .messages-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg-wrapper {
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+  }
+  .msg-wrapper.outgoing { align-self: flex-end; align-items: flex-end; }
+  .msg-wrapper.incoming { align-self: flex-start; align-items: flex-start; }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    position: relative;
+    word-break: break-word;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .msg-wrapper.outgoing .msg-bubble {
+    background: var(--accent);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .msg-wrapper.incoming .msg-bubble {
+    background: var(--bubble-in);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-bubble.deleted {
+    opacity: 0.5;
+    font-style: italic;
+    font-size: 0.82rem;
+  }
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 3px;
+    padding: 0 4px;
+  }
+  .edited-tag { font-size: 0.65rem; color: var(--muted); font-style: italic; }
+  .tick {
+    font-size: 0.8rem;
+    font-family: 'Space Mono', monospace;
+  }
+  .tick.sent { color: var(--muted); }
+  .tick.delivered { color: var(--muted); }
+  .tick.seen { color: var(--accent2); }
+
+  /* Context menu */
+  .context-menu {
+    position: fixed;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    z-index: 1000;
+    min-width: 160px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    display: none;
+  }
+  .context-menu.show { display: block; }
+  .ctx-item {
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.1s;
+  }
+  .ctx-item:hover { background: var(--surface); }
+  .ctx-item.danger { color: var(--danger); }
+
+  /* Edit overlay */
+  .edit-overlay {
+    background: rgba(108,99,255,0.1);
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .edit-overlay.show { display: flex; }
+  .edit-cancel {
+    margin-left: auto;
+    cursor: pointer;
+    color: var(--danger);
+    font-size: 1rem;
+  }
+
+  /* Input area */
+  .input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .input-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .msg-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 11px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    resize: none;
+    max-height: 120px;
+    min-height: 44px;
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 0.2s;
+    overflow-y: auto;
+  }
+  .msg-input:focus { border-color: var(--accent); }
+  .send-btn {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .send-btn:hover { transform: scale(1.08); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Empty state */
+  .empty-chat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 4rem; opacity: 0.3; }
+  .empty-text { font-size: 1rem; }
+  .empty-sub { font-size: 0.8rem; opacity: 0.6; }
+
+  /* Date divider */
+  .date-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 10px 0; font-size: 0.72rem; color: var(--muted);
+  }
+  .date-divider::before, .date-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* No chat selected */
+  .no-chat { display: flex; flex: 1; }
+  .chat-active { display: flex; flex: 1; flex-direction: column; overflow: hidden; }
+
+  /* Connection status */
+  .conn-status {
+    position: fixed; bottom: 16px; right: 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 0.75rem; display: flex; align-items: center; gap: 6px;
+    z-index: 100; transition: all 0.3s;
+  }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .conn-dot.connected { background: var(--green); }
+  .conn-dot.disconnected { background: var(--danger); }
+
+  /* Notification toast */
+  .toast {
+    position: fixed; top: 16px; right: 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px;
+    font-size: 0.85rem; z-index: 200;
+    animation: slideIn 0.3s ease;
+    max-width: 260px;
+  }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-wrapper { animation: fadeIn 0.2s ease; }
+
+  @media (max-width: 600px) {
+    .sidebar { width: 100%; position: absolute; z-index: 10; transition: transform 0.3s; }
+    .sidebar.hidden { transform: translateX(-100%); }
+    #app { position: relative; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+  <div class="login-logo">SwiftChat</div>
+  <div class="login-sub">Real-time • End-to-end • Open source</div>
+  <div class="login-box">
+    <h2>Choose your identity</h2>
+    <div class="user-grid" id="user-grid"></div>
+    <div class="ws-label">WebSocket Server URL</div>
+    <input class="ws-input" id="ws-url" value="ws://localhost:8080" placeholder="ws://your-server:8080">
+    <div class="ws-label" style="color: var(--accent); font-size: 0.7rem;">
+      💡 For localhost demo: keep default. For production: set your server IP
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-small">SwiftChat</div>
+      <div class="my-avatar" id="my-avatar">
+        <div class="online-dot"></div>
+      </div>
+    </div>
+    <div class="users-list" id="users-list">
+      <div style="padding: 20px; color: var(--muted); font-size: 0.8rem; text-align: center;">Connecting...</div>
+    </div>
+  </div>
+
+  <div class="no-chat" id="no-chat">
+    <div class="empty-chat">
+      <div class="empty-icon">💬</div>
+      <div class="empty-text">Select a chat to start messaging</div>
+      <div class="empty-sub">Choose someone from the left panel</div>
+    </div>
+  </div>
+
+  <div class="chat-active" id="chat-active" style="display:none;">
+    <div class="chat-header">
+      <div class="avatar" id="chat-avatar"></div>
+      <div class="chat-header-info">
+        <div class="chat-header-name" id="chat-name"></div>
+        <div class="chat-header-status" id="chat-status">offline</div>
+      </div>
+    </div>
+
+    <div class="messages-container" id="messages-container">
+      <div class="empty-chat">
+        <div class="empty-icon" style="font-size:2rem;">👋</div>
+        <div class="empty-text" style="font-size:0.85rem;">No messages yet</div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="edit-overlay" id="edit-overlay">
+        <span>✏️ Editing message</span>
+        <span id="edit-preview" style="flex:1; color: var(--text); font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        <span class="edit-cancel" onclick="cancelEdit()">✕</span>
+      </div>
+      <div class="input-row">
+        <textarea class="msg-input" id="msg-input" placeholder="Type a message..." rows="1"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div class="context-menu" id="context-menu">
+  <div class="ctx-item" onclick="ctxCopy()">📋 Copy</div>
+  <div class="ctx-item" id="ctx-edit" onclick="ctxEdit()">✏️ Edit</div>
+  <div class="ctx-item danger" id="ctx-delete" onclick="ctxDelete()">🗑️ Delete</div>
+</div>
+
+<!-- Connection Status -->
+<div class="conn-status" id="conn-status">
+  <div class="conn-dot disconnected" id="conn-dot"></div>
+  <span id="conn-text">Disconnected</span>
+</div>
+
+<script>
+const AVATARS = [
+  { id: 'Alice', color: '#6c63ff', bg: 'rgba(108,99,255,0.2)', emoji: 'A' },
+  { id: 'Bob', color: '#ff6b9d', bg: 'rgba(255,107,157,0.2)', emoji: 'B' },
+  { id: 'Carol', color: '#00d084', bg: 'rgba(0,208,132,0.2)', emoji: 'C' },
+  { id: 'Dave', color: '#ffd93d', bg: 'rgba(255,217,61,0.2)', emoji: 'D' },
+];
+
+function getAvatar(id) {
+  return AVATARS.find(a => a.id === id) || { id, color: '#6b6b8a', bg: 'rgba(107,107,138,0.2)', emoji: id[0] };
+}
+
+// Build login user grid
+const grid = document.getElementById('user-grid');
+AVATARS.forEach(a => {
+  const btn = document.createElement('button');
+  btn.className = 'user-btn';
+  btn.innerHTML = `<div class="avatar" style="background:${a.bg};color:${a.color};">${a.emoji}</div><span>${a.id}</span>`;
+  btn.onclick = () => joinAs(a.id);
+  grid.appendChild(btn);
+});
+
+// State
+let ws = null;
+let myId = null;
+let activeChat = null;
+let messages = {}; // userId -> [messages]
+let userStates = {}; // userId -> { online, lastSeen, typing }
+let unread = {}; // userId -> count
+let contextMsgId = null;
+let editingMsgId = null;
+let typingTimer = null;
+let isTyping = false;
+
+function joinAs(userId) {
+  myId = userId;
+  const wsUrl = document.getElementById('ws-url').value.trim();
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  const av = getAvatar(myId);
+  const myAvEl = document.getElementById('my-avatar');
+  myAvEl.style.background = av.bg;
+  myAvEl.style.color = av.color;
+  myAvEl.textContent = av.emoji;
+  myAvEl.appendChild(Object.assign(document.createElement('div'), { className: 'online-dot' }));
+
+  connectWS(wsUrl);
+}
+
+function connectWS(url) {
+  setConnStatus(false);
+  try {
+    ws = new WebSocket(url);
+  } catch(e) {
+    setConnStatus(false, 'Invalid URL');
+    return;
+  }
+
+  ws.onopen = () => {
+    setConnStatus(true);
+    ws.send(JSON.stringify({ type: 'Join', user_id: myId }));
+  };
+
+  ws.onclose = () => {
+    setConnStatus(false);
+    setTimeout(() => { if (ws.readyState === WebSocket.CLOSED) connectWS(url); }, 3000);
+  };
+
+  ws.onerror = () => setConnStatus(false, 'Error');
+
+  ws.onmessage = (e) => {
+    try {
+      handleEvent(JSON.parse(e.data));
+    } catch(err) { console.error(err); }
+  };
+}
+
+function setConnStatus(connected, label) {
+  document.getElementById('conn-dot').className = 'conn-dot ' + (connected ? 'connected' : 'disconnected');
+  document.getElementById('conn-text').textContent = connected ? 'Connected' : (label || 'Reconnecting...');
+}
+
+function handleEvent(evt) {
+  switch(evt.type) {
+    case 'Joined': {
+      // Initialize known users
+      AVATARS.filter(a => a.id !== myId).forEach(a => {
+        if (!userStates[a.id]) userStates[a.id] = { online: false, lastSeen: null, typing: false };
+        if (!messages[a.id]) messages[a.id] = [];
+      });
+      evt.online_users.forEach(uid => {
+        if (uid !== myId) {
+          if (!userStates[uid]) userStates[uid] = {};
+          userStates[uid].online = true;
+        }
+      });
+      renderUserList();
+      // Load history for each user
+      AVATARS.filter(a => a.id !== myId).forEach(a => {
+        ws.send(JSON.stringify({ type: 'GetHistory', with: a.id }));
+      });
+      break;
+    }
+    case 'UserOnline': {
+      if (!userStates[evt.user_id]) userStates[evt.user_id] = {};
+      userStates[evt.user_id].online = true;
+      renderUserList();
+      updateChatHeader();
+      showToast(`${evt.user_id} is online 🟢`);
+      break;
+    }
+    case 'UserOffline': {
+      if (!userStates[evt.user_id]) userStates[evt.user_id] = {};
+      userStates[evt.user_id].online = false;
+      userStates[evt.user_id].lastSeen = evt.last_seen;
+      renderUserList();
+      updateChatHeader();
+      break;
+    }
+    case 'NewMessage': {
+      const msg = evt.message;
+      const chatKey = msg.from === myId ? msg.to : msg.from;
+      if (!messages[chatKey]) messages[chatKey] = [];
+      // Avoid duplicate
+      if (!messages[chatKey].find(m => m.id === msg.id)) {
+        messages[chatKey].push(msg);
+      }
+      if (activeChat !== chatKey) {
+        if (!unread[chatKey]) unread[chatKey] = 0;
+        unread[chatKey]++;
+        showToast(`${chatKey}: ${msg.content.substring(0,40)}`);
+      } else {
+        renderMessages();
+        // Send seen
+        ws.send(JSON.stringify({ type: 'Seen', message_id: msg.id, from: myId }));
+      }
+      renderUserList();
+      break;
+    }
+    case 'MessageDelivered': {
+      // Update status in all chats
+      for (const uid in messages) {
+        const m = messages[uid].find(m => m.id === evt.message_id);
+        if (!m) {
+          // Find by temp_id pattern - message might have been added as pending
+          const idx = messages[uid].findIndex(m => m.tempId === evt.temp_id);
+          if (idx !== -1) {
+            messages[uid][idx].id = evt.message_id;
+            messages[uid][idx].status = 'delivered';
+          }
+        } else {
+          m.status = 'delivered';
+        }
+      }
+      if (activeChat) renderMessages();
+      break;
+    }
+    case 'MessageSeen': {
+      for (const uid in messages) {
+        const m = messages[uid].find(m => m.id === evt.message_id);
+        if (m) m.status = 'seen';
+      }
+      if (activeChat) renderMessages();
+      break;
+    }
+    case 'MessageEdited': {
+      for (const uid in messages) {
+        const m = messages[uid].find(m => m.id === evt.message_id);
+        if (m) { m.content = evt.content; m.edited = true; }
+      }
+      if (activeChat) renderMessages();
+      break;
+    }
+    case 'MessageDeleted': {
+      for (const uid in messages) {
+        const m = messages[uid].find(m => m.id === evt.message_id);
+        if (m) { m.deleted = true; m.content = 'This message was deleted'; }
+      }
+      if (activeChat) renderMessages();
+      break;
+    }
+    case 'TypingStart': {
+      if (!userStates[evt.from]) userStates[evt.from] = {};
+      userStates[evt.from].typing = true;
+      updateChatHeader();
+      renderUserList();
+      break;
+    }
+    case 'TypingStop': {
+      if (!userStates[evt.from]) userStates[evt.from] = {};
+      userStates[evt.from].typing = false;
+      updateChatHeader();
+      renderUserList();
+      break;
+    }
+    case 'History': {
+      evt.messages.forEach(msg => {
+        const chatKey = msg.from === myId ? msg.to : msg.from;
+        if (!messages[chatKey]) messages[chatKey] = [];
+        if (!messages[chatKey].find(m => m.id === msg.id)) {
+          messages[chatKey].push(msg);
+        }
+      });
+      if (activeChat) renderMessages();
+      renderUserList();
+      break;
+    }
+    case 'PendingMessages': {
+      evt.messages.forEach(([msg, tempId]) => {
+        const chatKey = msg.from === myId ? msg.to : msg.from;
+        if (!messages[chatKey]) messages[chatKey] = [];
+        if (!messages[chatKey].find(m => m.id === msg.id)) {
+          messages[chatKey].push(msg);
+        }
+        // Ack seen
+        ws.send(JSON.stringify({ type: 'Seen', message_id: msg.id, from: myId }));
+      });
+      renderUserList();
+      if (activeChat) renderMessages();
+      break;
+    }
+  }
+}
+
+function openChat(userId) {
+  activeChat = userId;
+  unread[userId] = 0;
+  document.getElementById('no-chat').style.display = 'none';
+  document.getElementById('chat-active').style.display = 'flex';
+  renderUserList();
+  renderMessages();
+  updateChatHeader();
+  // Mark messages as seen
+  if (messages[userId]) {
+    messages[userId].forEach(m => {
+      if (m.from === userId && m.status !== 'seen') {
+        ws.send(JSON.stringify({ type: 'Seen', message_id: m.id, from: myId }));
+      }
+    });
+  }
+  document.getElementById('msg-input').focus();
+}
+
+function renderUserList() {
+  const list = document.getElementById('users-list');
+  const others = AVATARS.filter(a => a.id !== myId);
+  list.innerHTML = '';
+  others.forEach(a => {
+    const state = userStates[a.id] || {};
+    const msgs = messages[a.id] || [];
+    const last = msgs[msgs.length - 1];
+    const ud = unread[a.id] || 0;
+    const isTypingNow = state.typing && activeChat !== a.id;
+
+    const item = document.createElement('div');
+    item.className = 'user-item' + (activeChat === a.id ? ' active' : '');
+    item.onclick = () => openChat(a.id);
+
+    let lastSeen = '';
+    if (!state.online && state.lastSeen) {
+      lastSeen = formatLastSeen(state.lastSeen);
+    }
+
+    item.innerHTML = `
+      <div class="avatar" style="background:${a.bg};color:${a.color};">
+        ${a.emoji}
+        <div class="status-dot ${state.online ? 'online' : 'offline'}"></div>
+      </div>
+      <div class="user-info">
+        <div class="user-name">${a.id}</div>
+        <div class="user-preview">${isTypingNow ? '✍️ typing...' : (last ? (last.deleted ? '🚫 Deleted' : (last.from === myId ? '↗ ' : '') + last.content) : 'No messages yet')}</div>
+      </div>
+      <div class="user-meta">
+        <span>${last ? formatTime(last.timestamp) : ''}</span>
+        ${ud > 0 ? `<span class="unread-badge">${ud}</span>` : (state.online ? '<span style="color:var(--green);font-size:0.7rem;">online</span>' : (lastSeen ? `<span style="font-size:0.65rem;">${lastSeen}</span>` : ''))}
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function renderMessages() {
+  const container = document.getElementById('messages-container');
+  const msgs = (messages[activeChat] || []).slice().sort((a,b) => a.timestamp.localeCompare(b.timestamp));
+
+  if (msgs.length === 0) {
+    container.innerHTML = '<div class="empty-chat"><div class="empty-icon" style="font-size:2rem;">👋</div><div class="empty-text" style="font-size:0.85rem;">No messages yet</div></div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  let lastDate = null;
+
+  msgs.forEach(msg => {
+    const msgDate = new Date(msg.timestamp).toDateString();
+    if (msgDate !== lastDate) {
+      const div = document.createElement('div');
+      div.className = 'date-divider';
+      div.textContent = msgDate === new Date().toDateString() ? 'Today' : msgDate;
+      container.appendChild(div);
+      lastDate = msgDate;
+    }
+
+    const isOut = msg.from === myId;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'msg-wrapper ' + (isOut ? 'outgoing' : 'incoming');
+
+    const tickHtml = isOut ? `<span class="tick ${msg.status}">${msg.status === 'seen' ? '✓✓' : (msg.status === 'delivered' ? '✓✓' : '✓')}</span>` : '';
+
+    wrapper.innerHTML = `
+      <div class="msg-bubble ${msg.deleted ? 'deleted' : ''}" data-id="${msg.id}" data-out="${isOut}" oncontextmenu="showCtx(event,'${msg.id}',${isOut},${msg.deleted})" onclick="handleMsgClick(event,'${msg.id}',${isOut},${msg.deleted})">
+        ${msg.content}
+      </div>
+      <div class="msg-meta">
+        ${msg.edited && !msg.deleted ? '<span class="edited-tag">edited</span>' : ''}
+        <span>${formatTime(msg.timestamp)}</span>
+        ${tickHtml}
+      </div>
+    `;
+    container.appendChild(wrapper);
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+function updateChatHeader() {
+  if (!activeChat) return;
+  const av = getAvatar(activeChat);
+  const state = userStates[activeChat] || {};
+
+  document.getElementById('chat-name').textContent = activeChat;
+  const avatarEl = document.getElementById('chat-avatar');
+  avatarEl.style.background = av.bg;
+  avatarEl.style.color = av.color;
+  avatarEl.innerHTML = `${av.emoji}<div class="status-dot ${state.online ? 'online' : 'offline'}"></div>`;
+
+  const statusEl = document.getElementById('chat-status');
+  if (state.typing) {
+    statusEl.textContent = 'typing...';
+    statusEl.className = 'chat-header-status typing';
+  } else if (state.online) {
+    statusEl.textContent = 'online';
+    statusEl.className = 'chat-header-status';
+    statusEl.style.color = 'var(--green)';
+  } else {
+    statusEl.className = 'chat-header-status';
+    statusEl.style.color = 'var(--muted)';
+    statusEl.textContent = state.lastSeen ? 'last seen ' + formatLastSeen(state.lastSeen) : 'offline';
+  }
+}
+
+// Input handling
+const input = document.getElementById('msg-input');
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  if (!isTyping && activeChat) {
+    isTyping = true;
+    ws.send(JSON.stringify({ type: 'Typing', to: activeChat }));
+  }
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    isTyping = false;
+    if (activeChat) ws.send(JSON.stringify({ type: 'StopTyping', to: activeChat }));
+  }, 1500);
+});
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+function sendMessage() {
+  const content = input.value.trim();
+  if (!content || !activeChat || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+  if (editingMsgId) {
+    ws.send(JSON.stringify({ type: 'Edit', message_id: editingMsgId, content }));
+    cancelEdit();
+  } else {
+    const tempId = 'tmp_' + Date.now();
+    // Optimistic local add
+    const localMsg = { id: tempId, from: myId, to: activeChat, content, timestamp: new Date().toISOString(), status: 'sent', edited: false, deleted: false, tempId };
+    if (!messages[activeChat]) messages[activeChat] = [];
+    messages[activeChat].push(localMsg);
+    renderMessages();
+    ws.send(JSON.stringify({ type: 'Send', to: activeChat, content, temp_id: tempId }));
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  isTyping = false;
+  if (activeChat) ws.send(JSON.stringify({ type: 'StopTyping', to: activeChat }));
+}
+
+// Context menu
+let ctxIsOut = false, ctxIsDeleted = false;
+function showCtx(e, msgId, isOut, isDeleted) {
+  e.preventDefault();
+  contextMsgId = msgId;
+  ctxIsOut = isOut;
+  ctxIsDeleted = isDeleted;
+  const menu = document.getElementById('context-menu');
+  document.getElementById('ctx-edit').style.display = (isOut && !isDeleted) ? 'flex' : 'none';
+  document.getElementById('ctx-delete').style.display = (isOut && !isDeleted) ? 'flex' : 'none';
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 180) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 120) + 'px';
+  menu.classList.add('show');
+}
+
+function handleMsgClick(e, msgId, isOut, isDeleted) {
+  // Only show context on regular click on mobile
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    showCtx(e, msgId, isOut, isDeleted);
+  }
+}
+
+document.addEventListener('click', () => document.getElementById('context-menu').classList.remove('show'));
+
+function ctxCopy() {
+  const msgs = messages[activeChat] || [];
+  const m = msgs.find(m => m.id === contextMsgId);
+  if (m) navigator.clipboard.writeText(m.content).catch(()=>{});
+  document.getElementById('context-menu').classList.remove('show');
+}
+
+function ctxEdit() {
+  const msgs = messages[activeChat] || [];
+  const m = msgs.find(m => m.id === contextMsgId);
+  if (!m) return;
+  editingMsgId = m.id;
+  input.value = m.content;
+  document.getElementById('edit-preview').textContent = m.content;
+  document.getElementById('edit-overlay').classList.add('show');
+  input.focus();
+  document.getElementById('context-menu').classList.remove('show');
+}
+
+function cancelEdit() {
+  editingMsgId = null;
+  input.value = '';
+  document.getElementById('edit-overlay').classList.remove('show');
+}
+
+function ctxDelete() {
+  if (!contextMsgId) return;
+  ws.send(JSON.stringify({ type: 'Delete', message_id: contextMsgId }));
+  document.getElementById('context-menu').classList.remove('show');
+}
+
+// Helpers
+function formatTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatLastSeen(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  return d.toLocaleDateString();
+}
+
+function showToast(msg) {
+  const existing = document.querySelectorAll('.toast');
+  existing.forEach(t => t.remove());
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+</script>
+</body>
+</html>
