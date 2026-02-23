@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Call Demo</h2>
+
+<label>Your ID:</label>
+<input id="myId" placeholder="user1"><br><br>
+
+<label>Call To:</label>
+<input id="targetId" placeholder="user2"><br><br>
+
+<button onclick="connect()">Connect</button>
+<button onclick="startCall()">Start Call</button>
+<button onclick="acceptCall()">Accept Call</button>
+
+<br><br>
+
+<video id="local" autoplay playsinline width="200"></video>
+<video id="remote" autoplay playsinline width="200"></video>
+
+<script>
+let ws;
+let pc = new RTCPeerConnection();
+let localStream;
+let targetUser;
+
+function connect() {
+    let myId = document.getElementById("myId").value;
+    ws = new WebSocket(`ws://localhost:3000/ws/${myId}`);
+
+    ws.onmessage = async (event) => {
+        let data = JSON.parse(event.data);
+
+        if (data.type === "incoming_call") {
+            alert("Incoming call from " + data.from);
+            targetUser = data.from;
+        }
+
+        if (data.type === "offer") {
+            await pc.setRemoteDescription(data);
+        }
+
+        if (data.type === "answer") {
+            await pc.setRemoteDescription(data);
+        }
+
+        if (data.candidate) {
+            await pc.addIceCandidate(data);
+        }
+    };
+}
+
+pc.onicecandidate = (event) => {
+    if (event.candidate) {
+        ws.send(JSON.stringify({
+            ...event.candidate,
+            to: targetUser
+        }));
+    }
+};
+
+pc.ontrack = (event) => {
+    document.getElementById("remote").srcObject = event.streams[0];
+};
+
+async function startCall() {
+    targetUser = document.getElementById("targetId").value;
+
+    ws.send(JSON.stringify({
+        type: "incoming_call",
+        to: targetUser,
+        from: document.getElementById("myId").value
+    }));
+}
+
+async function acceptCall() {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById("local").srcObject = localStream;
+
+    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+    let offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    ws.send(JSON.stringify({
+        ...offer,
+        to: targetUser
+    }));
+}
+
+pc.onnegotiationneeded = async () => {};
+
+ws && (ws.onmessage = ws.onmessage);
+
+</script>
+
+</body>
+</html>
